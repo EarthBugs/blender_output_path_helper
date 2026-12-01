@@ -14,9 +14,13 @@
 
 | 额外变量 | 取值 |
 |---|---|
+| `{proj_name}` | 当前 .blend 文件名去掉扩展名和选中的版本号，保留版本号两侧的名称。 |
+| `{proj_ver}` | 文件名中的版本前缀和紧随的数字，例如 `v04`。 |
 | `{render_color_space}` | 当前 Blend 文件的场景线性工作空间，例如 `Linear Rec.709` |
 | `{range}` | 场景渲染起止帧，例如 `1_250` |
 | `{renderer}` | 当前渲染引擎的显示名称，例如 `Cycles` |
+
+在插件偏好中设置「工程版本前缀」，默认是 `v`。填写 `ver` 时，`project_name_ver04_postfix.blend` 的两个变量分别是 `project_name_postfix` 和 `ver04`。纯数字和空值会保留上次的设置。匹配区分大小写，前缀后须紧跟数字。多项匹配时取最靠后的版本，删除该版本后合并连接处的分隔符。没有匹配时，`{proj_name}` 保留文件名，`{proj_ver}` 为空。未保存的工程名显示为 `Unsaved`。
 
 合成器中可以直接点击 File Output 节点本体的目录和文件名，也可以在 N 侧栏的 Node → Properties 中编辑模板、查看各个已连接输出项的文件路径。
 

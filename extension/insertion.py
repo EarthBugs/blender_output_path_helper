@@ -6,6 +6,7 @@ import bpy
 
 
 DEFAULT_SEPARATOR = "_"
+DEFAULT_VERSION_PREFIX = "v"
 SEPARATOR_CHARACTERS = "_-. +~=,@·‐‑–—"
 SEPARATORS = re.compile(f"[{re.escape(SEPARATOR_CHARACTERS)}]+")
 PATH_SLASHES = "/\\"
@@ -40,6 +41,18 @@ def mark_preferences_dirty(_shortcut, context):
     context.preferences.is_dirty = True
 
 
+def version_prefix(preferences):
+    addon = preferences.addons.get(__package__)
+    return addon.preferences.version_prefix if addon else DEFAULT_VERSION_PREFIX
+
+
+def set_version_prefix(preferences, value):
+    value = value.strip()
+    if value and not value.isnumeric():
+        preferences.version_prefix_value = value
+        mark_preferences_dirty(preferences, bpy.context)
+
+
 class OUTPUTPATH_Shortcut(bpy.types.PropertyGroup):
     text: bpy.props.StringProperty(name="Shortcut String", update=mark_preferences_dirty)
 
@@ -68,6 +81,14 @@ class OUTPUTPATH_Preferences(bpy.types.AddonPreferences):
     bl_idname = __package__
 
     shortcuts: bpy.props.CollectionProperty(type=OUTPUTPATH_Shortcut)
+    version_prefix_value: bpy.props.StringProperty(default=DEFAULT_VERSION_PREFIX, options={"HIDDEN"})
+    version_prefix: bpy.props.StringProperty(
+        name="Project Version Prefix",
+        description="Enter only the prefix before the version digits, such as v or ver",
+        default=DEFAULT_VERSION_PREFIX,
+        get=lambda self: self.version_prefix_value,
+        set=set_version_prefix,
+    )
 
     default_separator: bpy.props.StringProperty(
         name="Default Variable Separator",
@@ -87,6 +108,15 @@ class OUTPUTPATH_Preferences(bpy.types.AddonPreferences):
                       else "Enter a valid separator, such as _, - or ."),
                 icon="ERROR",
             )
+
+        box = self.layout.box()
+        box.prop(self, "version_prefix", text="工程版本前缀" if chinese else "Project Version Prefix",
+                 translate=False)
+        box.label(
+            text="填写 v 或 ver 等前缀，纯数字或空值会保留原设置。"
+            if chinese else "Use a prefix such as v or ver. Blank or numeric-only entries keep the previous value.",
+            translate=False,
+        )
 
         box = self.layout.box()
         box.label(text="自定义快捷字符串" if chinese else "Custom Shortcut Strings", translate=False)

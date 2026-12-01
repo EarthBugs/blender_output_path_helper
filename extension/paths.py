@@ -6,9 +6,13 @@ import re
 import bpy
 from bpy.app.handlers import persistent
 
+from .insertion import SEPARATOR_CHARACTERS, version_prefix
+
 
 VARIABLES = (
     ("blend_name", "Blend file name", "工程文件名"),
+    ("proj_name", "Project name without version", "去除版本号的工程名"),
+    ("proj_ver", "Project version from file name", "文件名中的工程版本号"),
     ("blend_dir", "Blend file folder", "工程文件目录"),
     ("blend_name_lib", "Source library file name", "链接源文件名"),
     ("blend_dir_lib", "Source library folder", "链接源文件目录"),
@@ -23,7 +27,7 @@ VARIABLES = (
     ("renderer", "Render engine", "渲染引擎"),
 )
 
-CUSTOM_NAMES = {"render_color_space", "range", "renderer"}
+CUSTOM_NAMES = {"render_color_space", "range", "renderer", "proj_name", "proj_ver"}
 NATIVE_NAMES = {name for name, _, _ in VARIABLES} - CUSTOM_NAMES
 NUMERIC_NAMES = {"fps", "resolution_x", "resolution_y"}
 FORMAT_SPEC = re.compile(r"#*(?:\.#+)?")
@@ -120,8 +124,29 @@ def safe_component(value):
     return ILLEGAL_COMPONENT.sub("_", value).rstrip(". ") or "_"
 
 
+def project_parts(name, prefix):
+    matches = list(re.finditer(re.escape(prefix) + r"[0-9]+", name))
+    if not matches:
+        return name, ""
+
+    version = matches[-1]
+    left, right = name[:version.start()], name[version.end():]
+    left_name = left.rstrip(SEPARATOR_CHARACTERS)
+    right_name = right.lstrip(SEPARATOR_CHARACTERS)
+    if not left_name or not right_name:
+        return left_name + right_name, version.group()
+    if left_name != left:
+        right = right_name
+    return left + right, version.group()
+
+
 def custom_values(scene):
+    filepath = bpy.data.filepath
+    filename = os.path.splitext(os.path.basename(filepath))[0] if filepath else "Unsaved"
+    name, version = project_parts(filename, version_prefix(bpy.context.preferences))
     return {
+        "proj_name": safe_component(name) if name else "",
+        "proj_ver": safe_component(version) if version else "",
         "render_color_space": safe_component(bpy.data.colorspace.working_space),
         "range": f"{scene.frame_start}_{scene.frame_end}",
         "renderer": safe_component(engine_name(scene.render)),
@@ -236,7 +261,7 @@ def main_preview(scene, template):
     path = resolve(template, scene, preview=True)
     render = scene.render
     if render.is_movie_format:
-        if template == template_for(scene, None, "filepath"):
+        if resolve(template, scene).replace("\\", "/") == render.filepath.replace("\\", "/"):
             return absolute(render.frame_path(), scene)
         return absolute(movie_draft_path(scene, path), scene)
     if not path or path.endswith(("/", "\\")):
