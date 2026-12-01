@@ -228,6 +228,10 @@ def add_extension(path, extensions):
     return path + extensions[0]
 
 
+def preview_frame(scene):
+    return max(scene.frame_start, min(scene.frame_current, scene.frame_end))
+
+
 def main_preview(scene, template):
     path = resolve(template, scene, preview=True)
     render = scene.render
@@ -237,6 +241,7 @@ def main_preview(scene, template):
         return absolute(movie_draft_path(scene, path), scene)
     if not path or path.endswith(("/", "\\")):
         path += "Untitled"
+    path = insert_frame(path, preview_frame(scene))
     if render.use_file_extension and render.file_extension:
         extensions = EXTENSIONS.get(render.image_settings.file_format, (render.file_extension,))
         path = add_extension(path, extensions)
@@ -292,7 +297,7 @@ def node_preview(scene, node, directory, filename):
     filenames = []
     for file, fmt in items:
         path = os.path.join(directory, file) if directory else file
-        path = insert_frame(path, scene.frame_current)
+        path = insert_frame(path, preview_frame(scene))
         if node.use_file_extension:
             path = add_extension(path, EXTENSIONS.get(fmt.file_format, ()))
         filenames.append(absolute(path, scene, node))

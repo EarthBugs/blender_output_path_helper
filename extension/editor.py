@@ -68,6 +68,18 @@ class Buffer:
         return next((m.end() for m in WORD.finditer(self.value) if m.end() > self.caret), len(self.value))
 
 
+@dataclass(frozen=True)
+class Suggestion:
+    text: str
+    en: str = ""
+    zh: str = ""
+    shortcut: bool = False
+
+    def matches(self, query):
+        searchable = f"{self.text} {self.en} {self.zh}".casefold()
+        return all(word in searchable for word in query)
+
+
 class OUTPUTPATH_OT_edit(bpy.types.Operator):
     bl_idname = "outputpath.edit"
     bl_label = "Edit Output Template"
@@ -117,13 +129,21 @@ class OUTPUTPATH_OT_edit(bpy.types.Operator):
         self.body_rect = dict(body_fields(self.region, self.node, self.scale)).get(self.path_field) if self.body else None
         if self.body and not self.body_rect:
             return {"CANCELLED"}
-        self.rows = [
-            ("{" + name + "}", en, zh) for name, en, zh in VARIABLES if self.node or name != "node_name"
-        ]
+        addon = context.preferences.addons.get(__package__)
+        self.rows = []
+        if addon:
+            self.rows.extend(
+                Suggestion(text, shortcut=True)
+                for entry in addon.preferences.shortcuts
+                if (text := clean_input(entry.text)).strip()
+            )
+        self.rows.extend(
+            Suggestion("{" + name + "}", en, zh) for name, en, zh in VARIABLES if self.node or name != "node_name"
+        )
         if self.node:
-            self.rows.append(("####", "Frame number, 4 digits", "当前帧号，补齐四位"))
+            self.rows.append(Suggestion("####", "Frame number, 4 digits", "帧号，补齐四位"))
         else:
-            self.rows.append(("####", "Sequence frame, 4 digits", "序列帧号，补齐四位"))
+            self.rows.append(Suggestion("####", "Sequence frame, 4 digits", "序列帧号，补齐四位"))
         self.y = event.mouse_y - self.region.y
         self.anchor_checked = self.body
         self.hover = None
@@ -193,9 +213,7 @@ class OUTPUTPATH_OT_edit(bpy.types.Operator):
         self.preview_scroll = min(self.preview_scroll, len(self.preview_lines) - self.preview_visible)
         preview_height = self.preview_visible * self.preview_line_height + inset * 2
         query = self.query.value.casefold().split()
-        self.results = [row for row in self.rows if all(
-            word in " ".join(row).casefold() for word in query
-        )]
+        self.results = [row for row in self.rows if row.matches(query)]
         capacity = max(1, (available - self.footer - preview_height - self.menu_pad) // self.row_height)
         self.visible = min(len(self.results), capacity)
         self.first = min(self.first, len(self.results) - self.visible)
@@ -318,7 +336,7 @@ class OUTPUTPATH_OT_edit(bpy.types.Operator):
         blf.size(token_face, self.font_size)
         for row in range(self.visible):
             index = self.first + row
-            name, en, zh = self.results[index]
+            suggestion = self.results[index]
             y = row_top - (row + 1) * self.row_height
             hovered = self.hover == index
             if hovered:
@@ -326,24 +344,30 @@ class OUTPUTPATH_OT_edit(bpy.types.Operator):
                 skin.rounded(row_rect, item.roundness * self.row_height,
                              tuple(item.inner_sel), outline=tuple(item.outline_sel))
             color = item.text_sel if hovered else item.text
-            description = localized(en, zh)
+            if row and not suggestion.shortcut and self.results[index - 1].shortcut:
+                divider_y = y + self.row_height
+                skin.rect(shader, (text_left, divider_y, text_right, divider_y + 1),
+                          tuple(menu.outline))
+            description = localized(suggestion.en, suggestion.zh)
+            name_face = skin.font(suggestion.text)
+            blf.size(name_face, self.font_size)
             face = skin.font(description)
             blf.size(face, self.font_size)
             gap = 10 * self.scale
             available = text_right - text_left - gap
             caption_width = blf.dimensions(face, description)[0]
             token_width = available - min(caption_width, available * 0.42)
-            name = skin.fit_text(token_face, name, token_width)
-            remaining = available - blf.dimensions(token_face, name)[0]
+            name = skin.fit_text(name_face, suggestion.text, token_width)
+            remaining = available - blf.dimensions(name_face, name)[0]
             description = skin.fit_text(face, description, remaining)
             description_x = text_right - blf.dimensions(face, description)[0]
             text_y = self.baseline(y, y + self.row_height)
-            skin.text(token_face, name, text_left, text_y, (*color, 1.0))
+            skin.text(name_face, name, text_left, text_y, (*color, 1.0))
             skin.text(face, description, description_x, text_y, (*color, 0.8))
 
         muted = (*item.text, 0.75)
         if not self.results:
-            message = localized("No matching variables", "没有匹配的变量")
+            message = localized("No matches", "没有匹配项")
             face = skin.font(message)
             blf.size(face, self.font_size)
             skin.text(face, message, text_left, self.baseline(row_top - self.row_height, row_top), muted)
@@ -380,7 +404,7 @@ class OUTPUTPATH_OT_edit(bpy.types.Operator):
                          10 * self.scale, (*style.text, 0.86))
         x = left + 22 * self.scale
         label = self.query.value
-        placeholder = localized("Search variables", "搜索变量")
+        placeholder = localized("Search shortcuts and variables", "搜索快捷字符串和变量")
         face = skin.font(label or placeholder)
         blf.size(face, self.font_size)
         if label:
@@ -476,7 +500,7 @@ class OUTPUTPATH_OT_edit(bpy.types.Operator):
         elif event.type == "LEFTMOUSE" and in_menu:
             index = self.menu_index(y)
             if index is not None:
-                self.insert_variable(context, self.results[index][0])
+                self.insert_suggestion(context, self.results[index])
                 self.searching = False
         elif event.type == "RIGHTMOUSE" and (in_field or in_menu):
             return {"RUNNING_MODAL"}
@@ -504,7 +528,7 @@ class OUTPUTPATH_OT_edit(bpy.types.Operator):
             return {"CANCELLED"}
         elif event.type in {"RET", "NUMPAD_ENTER"} and self.searching:
             if self.results:
-                self.insert_variable(context, self.results[self.first][0])
+                self.insert_suggestion(context, self.results[self.first])
                 self.searching = False
         elif event.type == "TAB" and not event.shift:
             self.searching = not self.searching
@@ -519,9 +543,12 @@ class OUTPUTPATH_OT_edit(bpy.types.Operator):
         self.area.tag_redraw()
         return {"RUNNING_MODAL"}
 
-    def insert_variable(self, context, token):
+    def insert_suggestion(self, context, suggestion):
+        if suggestion.shortcut:
+            self.buffer.replace(suggestion.text)
+            return
         first, last = self.buffer.selection()
-        inserted = variable_text(self.buffer.value, first, last, token, preference_separator(context))
+        inserted = variable_text(self.buffer.value, first, last, suggestion.text, preference_separator(context))
         self.buffer.replace(inserted)
 
     def keyboard(self, context, event):

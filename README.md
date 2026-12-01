@@ -8,6 +8,8 @@
 
 点击路径进入编辑。菜单顶部显示完整的路径和文件名，与输入框字号一致，长路径自动换行。变量名在左，说明右对齐并跟随 Blender 界面语言。底部可以按变量名或中英文说明搜索，Tab 在路径和搜索之间切换。点选变量会在光标处插入，菜单保持打开。按 Enter 或点击外部提交路径，按 Esc 可退出搜索或放弃编辑。编辑框外的路径预览支持点击复制。
 
+在 Blender 的插件偏好设置中用「新增字符串」添加常用路径片段，可编辑或移除。非空字符串显示在预览下方、变量上方，并带分隔线。点选会原样插入到光标处或替换选区，菜单保持打开。搜索框也可按字符串内容筛选。
+
 从菜单插入变量时，插件会沿用同一级目录或文件名内、光标前最近的分隔符。`/` 和 `\` 都是路径边界。光标某一侧紧邻斜杠或已有的连字符，或该侧是整个路径的开头或结尾，就跳过那一侧。当前路径段找不到分隔符时，使用扩展偏好设置中的「默认变量分隔符」，默认为 `_`。
 
 | 额外变量 | 取值 |
@@ -20,14 +22,16 @@
 
 F12 将主图留在 Render Result，主输出区显示配置的单图文件名。视频模式预览 Ctrl+F12「渲染动画」生成的文件，按容器和「文件扩展名」设置显示后缀。想在切换容器时自动更新后缀，可以省略手写后缀并开启「文件扩展名」。已连接、启用的 File Output 节点会自动保存。动画序列沿用 Blender 原生的 `#` 帧号规则。
 
+图像路径中的 `####` 按渲染范围内最近的帧预览。例如范围为 10–20 时，时间线在 −2 帧显示 `0010`，在 25 帧显示 `0020`。这只影响预览，视频仍预览整段渲染范围。
+
 ## 从哪里改
 
 | 要改的行为 | 源码入口 |
 |---|---|
 | 输出属性、合成器 N 侧栏、文件选择按钮或扩展启停 | [__init__.py](extension/__init__.py) 中的 `draw_main()`、`draw_node()` 和 `register()`。属性面板字段由 [widgets.py](extension/widgets.py) 接入编辑器。 |
 | File Output 节点本体上的两个路径框 | [node_canvas.py](extension/node_canvas.py) 负责字段定位、鼠标命中和启动共用编辑器。 |
-| 文本编辑、搜索、焦点和变量菜单 | [editor.py](extension/editor.py) 中的 `OUTPUTPATH_OT_edit`。字号、路径换行和绘制辅助函数在 [skin.py](extension/skin.py)。 |
-| 插入变量时的分隔符 | [insertion.py](extension/insertion.py) 中的 `variable_text()`，三个编辑入口共用。 |
+| 文本编辑、搜索、焦点、快捷字符串和变量菜单 | [editor.py](extension/editor.py) 中的 `OUTPUTPATH_OT_edit`。字号、路径换行和绘制辅助函数在 [skin.py](extension/skin.py)。 |
+| 插件偏好、快捷字符串管理、变量插入分隔符 | [insertion.py](extension/insertion.py)。三个编辑入口共用 `variable_text()`。 |
 | 变量取值、预览文件名、模板保存和渲染时刷新 | [paths.py](extension/paths.py) 中的 `resolve()`、`main_preview()`、`node_preview()`、`set_template()` 和 `prepare_render()`。 |
 
 打开菜单时，编辑器从 `template_for()` 读取模板，输入先写到编辑缓冲区，预览随缓冲区更新。提交时 `set_template()` 将 Blender 自带变量保留在原生路径字段中，只展开插件额外变量。原模板和最近一次写入的路径记录在场景或 File Output 节点的自定义属性里。`prepare_render()` 在渲染开始时刷新插件变量。维护这一流程时要继续读旧版的 `output_path_assistant_*` 属性，并保留 Blender 原生字段被手动改写后的值。写入时使用 `output_path_helper_*`。

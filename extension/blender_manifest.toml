@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "output_path_helper"
-version = "1.0.3"
+version = "1.0.4"
 name = "Output Path Assistant"
 tagline = "Preview render filenames and insert path variables"
 maintainer = "Bug's"

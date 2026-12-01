@@ -36,8 +36,38 @@ def preference_separator(context):
     return addon.preferences.default_separator if addon else DEFAULT_SEPARATOR
 
 
+def mark_preferences_dirty(_shortcut, context):
+    context.preferences.is_dirty = True
+
+
+class OUTPUTPATH_Shortcut(bpy.types.PropertyGroup):
+    text: bpy.props.StringProperty(name="Shortcut String", update=mark_preferences_dirty)
+
+
+class OUTPUTPATH_OT_edit_shortcuts(bpy.types.Operator):
+    bl_idname = "outputpath.edit_shortcuts"
+    bl_label = "Edit Shortcut Strings"
+    bl_options = {"INTERNAL"}
+
+    index: bpy.props.IntProperty(default=-1, options={"SKIP_SAVE"})
+
+    def execute(self, context):
+        preferences = context.preferences
+        shortcuts = preferences.addons[__package__].preferences.shortcuts
+        if self.index == -1:
+            shortcuts.add()
+        elif 0 <= self.index < len(shortcuts):
+            shortcuts.remove(self.index)
+        else:
+            return {"CANCELLED"}
+        preferences.is_dirty = True
+        return {"FINISHED"}
+
+
 class OUTPUTPATH_Preferences(bpy.types.AddonPreferences):
     bl_idname = __package__
+
+    shortcuts: bpy.props.CollectionProperty(type=OUTPUTPATH_Shortcut)
 
     default_separator: bpy.props.StringProperty(
         name="Default Variable Separator",
@@ -57,3 +87,16 @@ class OUTPUTPATH_Preferences(bpy.types.AddonPreferences):
                       else "Enter a valid separator, such as _, - or ."),
                 icon="ERROR",
             )
+
+        box = self.layout.box()
+        box.label(text="自定义快捷字符串" if chinese else "Custom Shortcut Strings", translate=False)
+        for index, shortcut in enumerate(self.shortcuts):
+            row = box.row(align=True)
+            row.prop(shortcut, "text", text="")
+            row.operator("outputpath.edit_shortcuts", text="", icon="X").index = index
+        box.operator(
+            "outputpath.edit_shortcuts",
+            text="新增字符串" if chinese else "Add String",
+            icon="ADD",
+            translate=False,
+        ).index = -1

@@ -7,8 +7,8 @@ from bl_ui import properties_output, space_node
 
 from . import node_canvas, skin, widgets
 from .editor import ACTIVE, OUTPUTPATH_OT_edit, localized
-from .insertion import OUTPUTPATH_Preferences
-from .paths import main_preview, node_preview, prepare_render, set_template, template_for
+from .insertion import OUTPUTPATH_OT_edit_shortcuts, OUTPUTPATH_Preferences, OUTPUTPATH_Shortcut
+from .paths import main_preview, node_preview, prepare_render, preview_frame, set_template, template_for
 
 
 class OUTPUTPATH_OT_browse(bpy.types.Operator):
@@ -218,16 +218,20 @@ def draw_node_preview(box, scene, node):
     if not paths:
         box.label(text=localized("No connected inputs", "没有已连接的输入"), icon="INFO", translate=False)
         return
+    frame = preview_frame(scene)
     box.label(
-        text=localized(f"F12 · Frame {scene.frame_current}", f"F12 · 第 {scene.frame_current} 帧"),
+        text=localized(f"Preview · Frame {frame}", f"预览 · 第 {frame} 帧"),
         translate=False,
     )
     for path in paths:
         preview_line(box, path)
 
 
-CLASSES = (OUTPUTPATH_Preferences, OUTPUTPATH_OT_edit, OUTPUTPATH_OT_browse, OUTPUTPATH_OT_copy_preview, OUTPUTPATH_UL_items,
-           node_canvas.OUTPUTPATH_OT_watch_canvas)
+CLASSES = (
+    OUTPUTPATH_Shortcut, OUTPUTPATH_Preferences, OUTPUTPATH_OT_edit_shortcuts,
+    OUTPUTPATH_OT_edit, OUTPUTPATH_OT_browse, OUTPUTPATH_OT_copy_preview,
+    OUTPUTPATH_UL_items, node_canvas.OUTPUTPATH_OT_watch_canvas,
+)
 NATIVE_DRAW = None
 NATIVE_NODE_DRAW = None
 
