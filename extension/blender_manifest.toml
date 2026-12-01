@@ -1,0 +1,16 @@
+schema_version = "1.0.0"
+id = "output_path_helper"
+version = "1.0.3"
+name = "Output Path Assistant"
+tagline = "Preview render filenames and insert path variables"
+maintainer = "Bug's"
+type = "add-on"
+tags = ["Render", "Compositing"]
+blender_version_min = "5.2.0"
+license = ["SPDX:GPL-3.0-or-later"]
+
+[permissions]
+clipboard = "Paste templates and copy output paths"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", "*.pyc"]
