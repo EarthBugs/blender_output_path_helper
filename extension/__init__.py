@@ -5,7 +5,7 @@ import os
 import bpy
 from bl_ui import properties_output, space_node
 
-from . import node_canvas, skin, widgets
+from . import node_canvas, skin, still_output, widgets
 from .editor import ACTIVE, OUTPUTPATH_OT_edit, localized
 from .insertion import OUTPUTPATH_OT_edit_shortcuts, OUTPUTPATH_Preferences, OUTPUTPATH_Shortcut
 from .paths import main_preview, node_preview, prepare_render, preview_frame, set_template, template_for
@@ -103,15 +103,6 @@ def draw_main(self, context):
     path_field(options, scene, None, "filepath")
 
     if render.save_output:
-        layout.label(
-            text=localized("F12 does not save the main image", "F12 不自动保存主图"),
-            icon="INFO", translate=False,
-        )
-        if render.is_movie_format:
-            layout.label(
-                text=localized("Video output requires Render Animation", "视频文件由渲染动画输出"),
-                translate=False,
-            )
         try:
             preview_line(layout, main_preview(scene, template_for(scene, None, "filepath")))
         except (ValueError, RuntimeError) as exc:
@@ -123,6 +114,8 @@ def draw_main(self, context):
     options.active = render.save_output
     options.use_property_split = True
     col = options.column(heading="Saving")
+    col.prop(scene, "output_path_helper_save_on_f12", text=localized("Save Still on F12", "F12 保存单帧"),
+             translate=False)
     col.prop(render, "use_file_extension")
     col.prop(render, "use_render_cache")
     options.template_image_settings(image_settings, color_management=False)
@@ -230,7 +223,7 @@ def draw_node_preview(box, scene, node):
 CLASSES = (
     OUTPUTPATH_Shortcut, OUTPUTPATH_Preferences, OUTPUTPATH_OT_edit_shortcuts,
     OUTPUTPATH_OT_edit, OUTPUTPATH_OT_browse, OUTPUTPATH_OT_copy_preview,
-    OUTPUTPATH_UL_items, node_canvas.OUTPUTPATH_OT_watch_canvas,
+    OUTPUTPATH_UL_items, node_canvas.OUTPUTPATH_OT_watch_canvas, still_output.OUTPUTPATH_OT_render_frame,
 )
 NATIVE_DRAW = None
 NATIVE_NODE_DRAW = None
@@ -240,6 +233,7 @@ def register():
     global NATIVE_DRAW, NATIVE_NODE_DRAW
     for cls in CLASSES:
         bpy.utils.register_class(cls)
+    still_output.register()
     widgets.register()
     node_canvas.register()
     render_draws = properties_output.RENDER_PT_output._dyn_ui_initialize()
@@ -258,6 +252,7 @@ def unregister():
     for editor in list(ACTIVE.values()):
         editor.close()
     node_canvas.unregister()
+    still_output.unregister()
     widgets.unregister()
     skin.release()
     node_draws = space_node.NODE_PT_active_node_properties._dyn_ui_initialize()

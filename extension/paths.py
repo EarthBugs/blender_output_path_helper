@@ -7,6 +7,7 @@ import bpy
 from bpy.app.handlers import persistent
 
 from .insertion import SEPARATOR_CHARACTERS, version_prefix
+from .still_output import saves_on_f12
 
 
 VARIABLES = (
@@ -264,6 +265,16 @@ def main_preview(scene, template):
         if resolve(template, scene).replace("\\", "/") == render.filepath.replace("\\", "/"):
             return absolute(render.frame_path(), scene)
         return absolute(movie_draft_path(scene, path), scene)
+    if saves_on_f12(scene):
+        frame = scene.frame_current
+        if resolve(template, scene).replace("\\", "/") == render.filepath.replace("\\", "/"):
+            return absolute(render.frame_path(frame=frame), scene)
+        if not FRAME_RUN.search(os.path.basename(path)):
+            path += "####"
+        path = insert_frame(path, frame)
+        if render.use_file_extension:
+            path = bpy.path.ensure_ext(path, render.file_extension)
+        return absolute(path, scene)
     if not path or path.endswith(("/", "\\")):
         path += "Untitled"
     path = insert_frame(path, preview_frame(scene))

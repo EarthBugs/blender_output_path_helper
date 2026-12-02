@@ -24,9 +24,9 @@
 
 合成器中可以直接点击 File Output 节点本体的目录和文件名，也可以在 N 侧栏的 Node → Properties 中编辑模板、查看各个已连接输出项的文件路径。
 
-F12 将主图留在 Render Result，主输出区显示配置的单图文件名。视频模式预览 Ctrl+F12「渲染动画」生成的文件，按容器和「文件扩展名」设置显示后缀。想在切换容器时自动更新后缀，可以省略手写后缀并开启「文件扩展名」。已连接、启用的 File Output 节点会自动保存。动画序列沿用 Blender 原生的 `#` 帧号规则。
+「输出 → 保存」中的「F12 保存单帧」默认关闭，随场景保存在工程中。开启后，F12 将时间线当前帧按主输出路径写入文件，图像模式保存一张图，视频模式保存一帧视频。文件命名、扩展名和覆盖行为沿用 Blender 输出规则。视频模式沿用场景渲染范围生成文件名，因此同一路径下单帧视频和整段动画可能写入同名文件。Ctrl+F12 继续按原范围渲染动画。已连接、启用的 File Output 节点会自动保存。
 
-图像路径中的 `####` 按渲染范围内最近的帧预览。例如范围为 10–20 时，时间线在 −2 帧显示 `0010`，在 25 帧显示 `0020`。这只影响预览，视频仍预览整段渲染范围。
+普通图像预览中的 `####` 按渲染范围内最近的帧显示。例如范围为 10–20 时，时间线在 −2 帧显示 `0010`，在 25 帧显示 `0020`。开启「F12 保存单帧」后，主输出图像预览显示 F12 实际写入的当前帧文件名。视频预览使用 Blender 的场景范围文件名。
 
 ## 从哪里改
 
@@ -36,6 +36,7 @@ F12 将主图留在 Render Result，主输出区显示配置的单图文件名�
 | File Output 节点本体上的两个路径框 | [node_canvas.py](extension/node_canvas.py) 负责字段定位、鼠标命中和启动共用编辑器。 |
 | 文本编辑、搜索、焦点、快捷字符串和变量菜单 | [editor.py](extension/editor.py) 中的 `OUTPUTPATH_OT_edit`。字号、路径换行和绘制辅助函数在 [skin.py](extension/skin.py)。 |
 | 插件偏好、快捷字符串管理、变量插入分隔符 | [insertion.py](extension/insertion.py)。三个编辑入口共用 `variable_text()`。 |
+| F12 单帧写盘 | [still_output.py](extension/still_output.py) 注册场景复选框和 F12 快捷键，将当前帧传给 Blender 原生输出流程。 |
 | 变量取值、预览文件名、模板保存和渲染时刷新 | [paths.py](extension/paths.py) 中的 `resolve()`、`main_preview()`、`node_preview()`、`set_template()` 和 `prepare_render()`。 |
 
 打开菜单时，编辑器从 `template_for()` 读取模板，输入先写到编辑缓冲区，预览随缓冲区更新。提交时 `set_template()` 将 Blender 自带变量保留在原生路径字段中，只展开插件额外变量。原模板和最近一次写入的路径记录在场景或 File Output 节点的自定义属性里。`prepare_render()` 在渲染开始时刷新插件变量。维护这一流程时要继续读旧版的 `output_path_assistant_*` 属性，并保留 Blender 原生字段被手动改写后的值。写入时使用 `output_path_helper_*`。
