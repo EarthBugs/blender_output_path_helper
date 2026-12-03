@@ -2,3 +2,4 @@ __pycache__/
 *.py[cod]
 /agent/temp/
 /release/*.zip
+/README.local.md
