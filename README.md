@@ -1,10 +1,14 @@
 # Blender 输出路径助手
 
+[English](README.en.md)
+
 输出路径助手为 Blender 5.2 LTS 的主渲染路径和合成器 File Output 节点提供变量菜单与输出路径预览。Blender 偏好设置中的名称和扩展 ID 均为 `output_path_helper`。本项目使用 [GNU GPL v3 或更高版本](LICENSE)，最低 Blender 版本和许可证标识见 [扩展清单](extension/blender_manifest.toml)。
 
 源码在 [extension/](extension/) 下。若工作区中有 `README.local.md`，其中记录本机测试、安装和归档规则。
 
 安装时，从 [GitHub Releases](https://github.com/EarthBugs/output_path_helper/releases) 下载 `output_path_helper-版本号.zip`，再到 Blender 的「偏好设置 → 插件」选择「从磁盘安装」。
+
+![输出路径助手封面](docs/images/featured-zh.png)
 
 ## 使用与预期行为
 
@@ -25,6 +29,8 @@
 在插件偏好中设置「工程版本前缀」，默认是 `v`。填写 `ver` 时，`project_name_ver04_postfix.blend` 的两个变量分别是 `project_name_postfix` 和 `ver04`。纯数字和空值会保留上次的设置。匹配区分大小写，前缀后须紧跟数字。多项匹配时取最靠后的版本，删除该版本后合并连接处的分隔符。没有匹配时，`{proj_name}` 保留文件名，`{proj_ver}` 为空。未保存的工程名显示为 `Unsaved`。
 
 合成器中可以直接点击 File Output 节点本体的目录和文件名，也可以在 N 侧栏的 Node → Properties 中编辑模板、查看各个已连接输出项的文件路径。
+
+![合成器文件输出节点上的搜索菜单与完整路径预览](docs/images/preview-zh.png)
 
 「输出 → 保存」中的「F12 保存单帧」默认关闭，随场景保存在工程中。开启主输出并勾选该项后，F12 将时间线当前帧按主输出路径写入文件，图像模式保存一张图，视频模式保存一帧视频。文件命名、扩展名和覆盖行为沿用 Blender 输出规则。视频模式沿用场景渲染范围生成文件名，因此同一路径下单帧视频和整段动画可能写入同名文件。Ctrl+F12 继续按原范围渲染动画。合成器开启时，已连接且未静音的 File Output 节点会在 F12 时独立保存当前帧。只想保存节点输出时，可以关闭主输出，直接按 F12。
 
