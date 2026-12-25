@@ -21,4 +21,4 @@ Download the ZIP from [GitHub Releases](https://github.com/EarthBugs/output_path
 
 The add-on also provides `{proj_name}`, `{proj_ver}`, `{render_color_space}`, `{range}`, and `{renderer}`. For example, with prefix `v`, `project_v04_postfix.blend` resolves to `project_postfix` and `v04` for the first two variables.
 
-Source code is in [extension/](extension/) and is licensed under [GNU GPL v3 or later](LICENSE). The [Chinese README](README.md#从哪里改) includes the source map and build instructions.
+Source code is in [extension/](extension/) and is licensed under [GPLNC](LICENSE). The [Chinese README](README.md#从哪里改) includes the source map and build instructions.
