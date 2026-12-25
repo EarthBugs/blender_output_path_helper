@@ -90,6 +90,8 @@ def warning(layout, exc):
     layout.label(text=localized("Invalid template ", "无效模板 ") + str(exc), icon="ERROR", translate=False)
 
 
+# The standard output settings in this panel follow Blender's properties_output.py.
+# SPDX-FileCopyrightText: 2018-2023 Blender Authors
 def draw_main(self, context):
     layout = self.layout
     layout.use_property_split = False
@@ -130,6 +132,8 @@ class OUTPUTPATH_UL_items(bpy.types.UIList):
         layout.prop(item, "name", text="", emboss=False)
 
 
+# The standard File Output controls below follow Blender's node_composite_file_output.cc.
+# SPDX-FileCopyrightText: 2006 Blender Authors
 def draw_node_format(layout, scene, owner):
     col = layout.column(align=True)
     col.use_property_split = True

@@ -1,8 +1,10 @@
 # Blender 输出路径助手
 
-输出路径助手为 Blender 5.2 LTS 的主渲染路径和合成器 File Output 节点提供变量菜单与输出路径预览。Blender 偏好设置中的名称和扩展 ID 均为 `output_path_helper`。版本和最低 Blender 版本以 [扩展清单](extension/blender_manifest.toml) 为准。
+输出路径助手为 Blender 5.2 LTS 的主渲染路径和合成器 File Output 节点提供变量菜单与输出路径预览。Blender 偏好设置中的名称和扩展 ID 均为 `output_path_helper`。本项目使用 [GNU GPL v3 或更高版本](LICENSE)，最低 Blender 版本和许可证标识见 [扩展清单](extension/blender_manifest.toml)。
 
 源码在 [extension/](extension/) 下。若工作区中有 `README.local.md`，其中记录本机测试、安装和归档规则。
+
+安装时，从 [GitHub Releases](https://github.com/EarthBugs/output_path_helper/releases) 下载 `output_path_helper-版本号.zip`，再到 Blender 的「偏好设置 → 插件」选择「从磁盘安装」。
 
 ## 使用与预期行为
 
@@ -24,7 +26,7 @@
 
 合成器中可以直接点击 File Output 节点本体的目录和文件名，也可以在 N 侧栏的 Node → Properties 中编辑模板、查看各个已连接输出项的文件路径。
 
-「输出 → 保存」中的「F12 保存单帧」默认关闭，随场景保存在工程中。开启后，F12 将时间线当前帧按主输出路径写入文件，图像模式保存一张图，视频模式保存一帧视频。文件命名、扩展名和覆盖行为沿用 Blender 输出规则。视频模式沿用场景渲染范围生成文件名，因此同一路径下单帧视频和整段动画可能写入同名文件。Ctrl+F12 继续按原范围渲染动画。已连接、启用的 File Output 节点会自动保存。
+「输出 → 保存」中的「F12 保存单帧」默认关闭，随场景保存在工程中。开启主输出并勾选该项后，F12 将时间线当前帧按主输出路径写入文件，图像模式保存一张图，视频模式保存一帧视频。文件命名、扩展名和覆盖行为沿用 Blender 输出规则。视频模式沿用场景渲染范围生成文件名，因此同一路径下单帧视频和整段动画可能写入同名文件。Ctrl+F12 继续按原范围渲染动画。合成器开启时，已连接且未静音的 File Output 节点会在 F12 时独立保存当前帧。只想保存节点输出时，可以关闭主输出，直接按 F12。
 
 普通图像预览中的 `####` 按渲染范围内最近的帧显示。例如范围为 10–20 时，时间线在 −2 帧显示 `0010`，在 25 帧显示 `0020`。开启「F12 保存单帧」后，主输出图像预览显示 F12 实际写入的当前帧文件名。视频预览使用 Blender 的场景范围文件名。
 
@@ -60,3 +62,7 @@ blender -b --factory-startup --command extension validate "release/output_path_h
 ```
 
 校验后，在测试配置的偏好设置中使用「从磁盘安装」，重启测试实例确认扩展已启用。ZIP 留档到项目根目录的 `release/`。
+
+GitHub 源码和安装包均使用 `GPL-3.0-or-later`。打包后核对 ZIP 包含可修改的 Python 源码和 [GPL 许可证全文](extension/LICENSE)。`extension/__init__.py` 的主输出面板沿用了 Blender 的 `properties_output.py`，File Output 侧栏的格式、输出项和分组跟随 `node_composite_file_output.cc`。源码和清单保留两处的 Blender Authors 署名。[Blender 5.2 主输出面板源码](https://github.com/blender/blender/blob/fbe6228777e7/scripts/startup/bl_ui/properties_output.py#L291) · [Blender 5.2 File Output 源码](https://github.com/blender/blender/blob/fbe6228777e7/source/blender/nodes/composite/nodes/node_composite_file_output.cc#L205)
+
+提交官方平台前，需要处理 `extension/__init__.py` 中对原生 Output 面板和合成器 Node 侧栏绘制回调的替换。现有代码使用私有接口 `_dyn_ui_initialize()` 取得回调列表并覆盖原生回调，涉及官方条款第 3.9 条。Blender 5.2 后台原型验证了 `Panel.append()` 可以保留两处原生绘制回调，并绑定助手文本框、预览主输出和节点路径。这个方案需要用户点击额外的助手输入框，尚未做实际界面点击测试。合成器节点本体由 `node_canvas.py` 处理，不依赖这两处替换。[Blender Extensions 平台条款](https://extensions.blender.org/terms-of-service/) · [Blender 5.2 Panel API](https://docs.blender.org/api/5.2/bpy.types.Panel.html)

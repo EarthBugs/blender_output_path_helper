@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "output_path_helper"
-version = "1.0.6"
+version = "1.0.7"
 name = "output_path_helper"
 tagline = "Preview render filenames and insert path variables"
 maintainer = "Bug's"
@@ -8,6 +8,7 @@ type = "add-on"
 tags = ["Render", "Compositing"]
 blender_version_min = "5.2.0"
 license = ["SPDX:GPL-3.0-or-later"]
+copyright = ["2018-2023 Blender Authors", "2006 Blender Authors"]
 
 [permissions]
 clipboard = "Paste templates and copy output paths"
