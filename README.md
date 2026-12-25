@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-输出路径助手为 Blender 5.2 LTS 的主渲染路径和合成器 File Output 节点提供变量菜单与输出路径预览。Blender 偏好设置中的名称和扩展 ID 均为 `output_path_helper`。本项目使用 [GNU GPL v3 或更高版本](LICENSE)，最低 Blender 版本和许可证标识见 [扩展清单](extension/blender_manifest.toml)。
+输出路径助手为 Blender 5.2 LTS 的主渲染路径和合成器 File Output 节点提供变量菜单与输出路径预览。Blender 偏好设置中的名称和扩展 ID 均为 `output_path_helper`。本项目使用 [GPLNC](LICENSE)，最低 Blender 版本和许可证标识见 [扩展清单](extension/blender_manifest.toml)。
 
 源码在 [extension/](extension/) 下。若工作区中有 `README.local.md`，其中记录本机测试、安装和归档规则。
 
