@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 EarthBugs
+# Applies to original contributions by EarthBugs.
+
 """Output Path Assistant for Blender 5.2."""
 
 import os
